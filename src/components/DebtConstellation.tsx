@@ -26,13 +26,14 @@ export const DebtConstellation: React.FC<DebtConstellationProps> = ({
   onSelectCountry,
 }) => {
   const [activeRegion, setActiveRegion] = useState<'ALL' | RegionName>('ALL');
+  const [nodeLimit, setNodeLimit] = useState<24 | 48 | 124>(48);
   const [hovered, setHovered] = useState<CountrySummary | null>(null);
 
   const visibleNodes = useMemo(() => {
     const filtered =
       activeRegion === 'ALL'
-        ? countries.slice(0, 48)
-        : countries.filter((c) => c.region === activeRegion).slice(0, 48);
+        ? countries.slice(0, nodeLimit)
+        : countries.filter((c) => c.region === activeRegion).slice(0, nodeLimit);
 
     const cx = 360;
     const cy = 240;
@@ -49,12 +50,12 @@ export const DebtConstellation: React.FC<DebtConstellationProps> = ({
       const color = (REGION_COLORS as RegionColorMap)[country.region];
       return { country, x, y, radius, color };
     });
-  }, [countries, activeRegion]);
+  }, [countries, activeRegion, nodeLimit]);
 
   const activeTotal = useMemo(() => {
     const list = activeRegion === 'ALL' ? countries : countries.filter((c) => c.region === activeRegion);
     return list.reduce((s, c) => s + c.totalDebtMUsd, 0);
-  }, [countries, activeRegion]);
+  }, [countries, activeRegion, nodeLimit]);
 
   const displayTarget = hovered ?? countries.find((c) => c.country_code === selectedCountryCode) ?? countries[0];
 
@@ -68,12 +69,28 @@ export const DebtConstellation: React.FC<DebtConstellationProps> = ({
             Sovereign Orbital Constellation
           </span>
           <span className="hidden sm:inline-block font-mono text-[11px] text-[#556070]">
-            // TOP {visibleNodes.length} LIABILITIES
+            · TOP {visibleNodes.length} LIABILITIES
           </span>
         </div>
 
-        {/* Region Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Top-N Scope + Region Filter Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-full bg-white/[0.03] border border-white/[0.07] p-0.5">
+            {([24, 48, 124] as const).map((limit) => (
+              <button
+                key={limit}
+                onClick={() => setNodeLimit(limit)}
+                className={`px-2 py-0.5 rounded-full font-mono text-[10px] transition-all cursor-pointer ${
+                  nodeLimit === limit
+                    ? 'bg-white/[0.12] text-white'
+                    : 'text-[#7f8a9a] hover:text-white'
+                }`}
+              >
+                {limit === 124 ? 'All 124' : `Top ${limit}`}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
           {REGIONS.map((reg) => {
             const isActive = activeRegion === reg;
             const shortLabel =
@@ -104,6 +121,7 @@ export const DebtConstellation: React.FC<DebtConstellationProps> = ({
               </button>
             );
           })}
+          </div>
         </div>
       </div>
 

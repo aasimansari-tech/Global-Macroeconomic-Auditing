@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { executeSql, PRESET_QUERIES, type PresetQuery } from '../engine/sqlRunner';
-import { Download, Play, RotateCcw, Terminal, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Download, Play, RotateCcw, Terminal, CheckCircle2, AlertTriangle, BarChart3, Table2 } from 'lucide-react';
 
 interface SqlWorkbenchProps {
   onSelectCountryCode?: (code: string) => void;
@@ -10,6 +10,7 @@ export const SqlWorkbench: React.FC<SqlWorkbenchProps> = ({ onSelectCountryCode 
   const [activePresetId, setActivePresetId] = useState<string>(PRESET_QUERIES[2].id);
   const [sqlText, setSqlText] = useState<string>(PRESET_QUERIES[2].sql);
   const [executedSql, setExecutedSql] = useState<string>(PRESET_QUERIES[2].sql);
+  const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
 
   const result = useMemo(() => executeSql(executedSql), [executedSql]);
 
@@ -71,6 +72,17 @@ export const SqlWorkbench: React.FC<SqlWorkbenchProps> = ({ onSelectCountryCode 
       }
     }
     return map;
+  }, [result]);
+
+  const chartConfig = useMemo(() => {
+    if (result.rows.length <= 1) return null;
+    const labelCol = result.columns.find((c) => typeof result.rows[0][c] === 'string');
+    const valueCol = [...result.columns]
+      .reverse()
+      .find((c) => typeof result.rows[0][c] === 'number');
+    if (!labelCol || !valueCol) return null;
+    const maxVal = Math.max(...result.rows.map((r) => Number(r[valueCol]) || 0), 1);
+    return { labelCol, valueCol, maxVal };
   }, [result]);
 
   return (
@@ -182,14 +194,82 @@ export const SqlWorkbench: React.FC<SqlWorkbenchProps> = ({ onSelectCountryCode 
                 Returned {result.rows.length} row{result.rows.length === 1 ? '' : 's'}
               </span>
             )}
-            <span className="text-[#6c7687]">
-              Scanned {result.scannedRows.toLocaleString()} records in {result.executionMs} ms
-            </span>
+            <div className="flex items-center gap-3">
+              {chartConfig && (
+                <div className="inline-flex items-center rounded-lg bg-white/[0.03] border border-white/[0.07] p-0.5">
+                  <button
+                    onClick={() => setViewMode('table')}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] transition-all cursor-pointer ${
+                      viewMode === 'table' ? 'bg-white/[0.12] text-white' : 'text-[#7f8a9a] hover:text-white'
+                    }`}
+                  >
+                    <Table2 className="w-3 h-3" />
+                    Table
+                  </button>
+                  <button
+                    onClick={() => setViewMode('chart')}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] transition-all cursor-pointer ${
+                      viewMode === 'chart'
+                        ? 'bg-[#00e5a3]/20 text-[#00e5a3]'
+                        : 'text-[#7f8a9a] hover:text-white'
+                    }`}
+                  >
+                    <BarChart3 className="w-3 h-3" />
+                    Chart
+                  </button>
+                </div>
+              )}
+              <span className="text-[#6c7687]">
+                Scanned {result.scannedRows.toLocaleString()} records in {result.executionMs} ms
+              </span>
+            </div>
           </div>
 
-          {/* Result Table */}
+          {/* Result Table or Chart */}
           <div className="overflow-x-auto max-h-[340px]">
-            {result.rows.length > 0 ? (
+            {result.rows.length > 0 && viewMode === 'chart' && chartConfig ? (
+              <div className="p-4 space-y-2.5">
+                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#6c7687] pb-1">
+                  <span>{chartConfig.labelCol}</span>
+                  <span>{chartConfig.valueCol}</span>
+                </div>
+                {result.rows.map((row, idx) => {
+                  const label = String(row[chartConfig.labelCol] ?? '');
+                  const val = Number(row[chartConfig.valueCol]) || 0;
+                  const pct = Math.max(2, (val / chartConfig.maxVal) * 100);
+                  const rowCountryCode = typeof row.country_code === 'string' ? row.country_code : null;
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => {
+                        if (rowCountryCode && onSelectCountryCode) {
+                          onSelectCountryCode(rowCountryCode);
+                        }
+                      }}
+                      className={`group rounded-lg p-2 transition-colors ${
+                        rowCountryCode ? 'hover:bg-[#00e5a3]/[0.06] cursor-pointer' : 'hover:bg-white/[0.02]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-mono mb-1.5 gap-3">
+                        <span className="text-[#dce3ee] truncate max-w-[65%] group-hover:text-white">
+                          <span className="text-[#556070] mr-2">#{idx + 1}</span>
+                          {label}
+                        </span>
+                        <span className="text-[#00e5a3] font-medium">
+                          {val.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-white/[0.05] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#00e5a3] via-[#38bdf8] to-[#a78bfa] transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : result.rows.length > 0 ? (
               <table className="w-full text-left border-collapse">
                 <thead className="sticky top-0 bg-[#0b0e14] border-b border-white/[0.08]">
                   <tr>

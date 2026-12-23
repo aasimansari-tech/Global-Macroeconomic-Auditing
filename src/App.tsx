@@ -60,7 +60,7 @@ export function App() {
                 SOVEREIGN
               </span>
               <span className="hidden sm:inline font-mono text-[10px] text-[#6c7687] tracking-widest uppercase">
-                // WORLD BANK IDS AUDIT
+                · WORLD BANK IDS AUDIT
               </span>
             </div>
           </div>
@@ -227,13 +227,18 @@ export function App() {
       {/* Footer */}
       <footer className="border-t border-white/[0.07] mt-12 py-6">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-[#6c7687]">
-          <span>SOVEREIGN // Global Macroeconomic Auditing & International Debt Analysis</span>
+          <span>SOVEREIGN · Global Macroeconomic Auditing & International Debt Analysis</span>
           <span>PostgreSQL Schema + React Observatory · 124 Nations · 25 Indicators</span>
         </div>
       </footer>
 
       {/* Slide-over Sovereign Audit Drawer */}
-      <CountryDrawer country={selectedCountry} onClose={() => setSelectedCountry(null)} />
+      <CountryDrawer
+        country={selectedCountry}
+        allCountries={countries}
+        onSelectCountry={setSelectedCountry}
+        onClose={() => setSelectedCountry(null)}
+      />
 
       {/* Ctrl+K Command Palette */}
       <CommandPalette
